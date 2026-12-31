@@ -128,7 +128,7 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:10px;co
 // only when served under the approved CoolRunners GitHub Pages origin.
 const DEMO=false;
 const API='https://coolrunners-checkin.coachkique.workers.dev/';
-const ALLOWED_ORIGIN='https://kiquerodas.github.io';
+const ALLOWED_ORIGINS=['https://kiquerodas.github.io','https://coolrunnersgt.com','https://www.coolrunnersgt.com'];
 const ID_RE=/^CR\d{3,8}$/;
 const PIN_RE=/^\d{4}$/;
 const IDLE_MS=30000, RESULT_MS=7000, BIRTHDAY_MS=15000, POLL_MS=25000, TIMEOUT_MS=15000;
@@ -182,7 +182,7 @@ function waiting(title,copy,hasRetry=false){
 }
 async function api(data){
 
-  if(location.origin!==ALLOWED_ORIGIN||!API)throw Error('Estación no autorizada.');
+  if(ALLOWED_ORIGINS.indexOf(location.origin)===-1||!API)throw Error('Estación no autorizada.');
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),TIMEOUT_MS);
   try{
     const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
