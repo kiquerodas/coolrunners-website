@@ -114,7 +114,7 @@ footer{margin-top:14px;color:#a8bfd6;font-size:13px}footer b{text-align:right;co
 <script>
 "use strict";
 /* Intentional ES5 only — iOS 9.3.5. No fetch, Promise, Intl, modern CSS or polyfill CDN. */
-var DEMO=false, API='https://coolrunners-checkin.coachkique.workers.dev/', ALLOWED_ORIGIN='https://kiquerodas.github.io';
+var DEMO=false, API='https://coolrunners-checkin.coachkique.workers.dev/', ALLOWED_ORIGINS=['https://kiquerodas.github.io','https://coolrunnersgt.com','https://www.coolrunnersgt.com'];
 var ID_RE=/^CR\d{3,8}$/, PIN_RE=/^\d{4}$/;
 var IDLE_MS=30000, RESULT_MS=7000, BIRTHDAY_MS=15000, POLL_MS=25000, TIMEOUT_MS=15000;
 var code='',pin='',active='code',sessions=[],selected='',phase='loading',busy=false;
@@ -159,11 +159,11 @@ function waiting(title,copy,retry){$('waitingTitle').textContent=title;$('waitin
 
 function api(data,done){
  
- if(location.protocol+'//'+location.host!==ALLOWED_ORIGIN||!API){done(Error('Estación no autorizada.'));return;}
- var xhr,finished=false,watchdog=null;
+ if(ALLOWED_ORIGINS.indexOf(location.protocol+'//'+location.host)===-1||!API){done(Error('Estación no autorizada.'));return;}
+ var xhr,finished=false,watchdog=null,current=data.action==='current';
  function complete(error,response){if(finished)return;finished=true;clearTimeout(watchdog);done(error,response);}
  try{
-  xhr=new XMLHttpRequest();xhr.open('POST',API,true);xhr.withCredentials=false;xhr.setRequestHeader('Content-Type','application/json');
+  xhr=new XMLHttpRequest();xhr.open(current?'GET':'POST',API,true);xhr.withCredentials=false;if(!current)xhr.setRequestHeader('Content-Type','text/plain;charset=UTF-8');
   xhr.onreadystatechange=function(){
    if(xhr.readyState!==4||finished)return;
    try{var body=JSON.parse(xhr.responseText);if(!(xhr.status>=200&&xhr.status<300)&&!(body&&body.ok===false))throw Error('Conexión no confirmada.');complete(null,body);}
@@ -172,7 +172,7 @@ function api(data,done){
   xhr.onerror=function(){complete(Error('Error de conexión.'));};
   xhr.onabort=function(){complete(Error('Conexión interrumpida.'));};
   watchdog=setTimeout(function(){complete(Error('Tiempo de espera agotado.'));try{xhr.abort();}catch(e){}},TIMEOUT_MS);
-  xhr.send(JSON.stringify(data));
+  xhr.send(current?null:JSON.stringify(data));
  }catch(e){complete(e);}
 }
 var SAFE_ERRORS={
@@ -214,7 +214,7 @@ function loadSessions(background){
     if(previous&&selected!==previous){clearSecrets();showNotice('El entrenamiento cambió. Ingresa tus datos nuevamente.','warning');}
     if(phase!=='input'){clearSecrets();phaseTo('input');}sessionUI();
    }
-  }catch(e){sessions=[];selected='';clearSecrets();showNotice('');sessionUI();phaseTo('offline');$('roundStatus').textContent='Sin conexión';waiting('Sin conexión','No podemos consultar el entreno. Revisa la conexión a internet y vuelve a intentar.',true);}
+  }catch(e){sessions=[];selected='';clearSecrets();showNotice('');sessionUI();phaseTo('offline');$('sessionName').textContent='Entreno no verificado';$('roundStatus').textContent='Sin conexión';waiting('Sin conexión','No podemos consultar el entreno. Revisa la conexión a internet y vuelve a intentar.',true);}
   schedulePoll();
  });
 }
